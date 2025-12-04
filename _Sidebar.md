@@ -1,0 +1,1 @@
+Testing a customer sidebar.
