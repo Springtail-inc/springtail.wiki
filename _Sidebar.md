@@ -1,1 +1,2 @@
-Testing a customer sidebar.
+[[Home]]  
+[[Architecture]]
