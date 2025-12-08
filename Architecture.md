@@ -20,7 +20,7 @@ Once the data is durable, transactions are extracted from the replication stream
   flowchart LR
     subgraph Ingest-Pipeline
         direction TB
-        top1[Ingest & Logging] --> m2[Transaction\nProcessing] --> bottom1[Storage]
+        top1[Ingest & Logging] --> m2[Transaction Processing] --> bottom1[Storage]
     end
     Primary-DB ---> top1
 ```
