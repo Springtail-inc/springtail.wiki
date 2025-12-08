@@ -27,5 +27,7 @@
   * [[Web UI]]
     * [[Job Management]]
 * [[Deployment]]
+  * [[Quickstart]]
+  * [[Configuring PostgreSQL]]
 * [[Testing]]
 * [[Performance]]
