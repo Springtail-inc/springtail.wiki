@@ -3,7 +3,7 @@
 Springtail scales read performance for existing PostgreSQL databases without requiring a migration or changes to your application.
 
 
-![Elastic read scaling for your existing PostgreSQL database | Springtail](images/springtail-scale-postgresql.svg)
+![Elastic read scaling for your existing PostgreSQL database | Springtail](images/springtail-scale-postgresql.png)
 
 It replicates data from your Amazon RDS for PostgreSQL, Aurora PostgreSQL, or Supabase instance and routes read queries to on-demand replica nodes. This allows you to add replicas for periods of high traffic and remove them when they are no longer needed, improving read performance while reducing infrastructure costs.
 
