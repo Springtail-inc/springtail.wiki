@@ -4,7 +4,7 @@ Springtail scales read performance for existing PostgreSQL databases without req
 
 ![Elastic read scaling for your existing PostgreSQL database | Springtail](images/springtail-postgres-read-replicas.svg)
 
-It replicates data from your Amazon RDS for PostgreSQL, Aurora PostgreSQL, or Supabase instance and routes read queries to on-demand replica nodes. This allows you to add replicas for periods of high traffic and remove them when they are no longer needed, improving read performance while reducing infrastructure costs.
+It replicates data from your existing PostgreSQL instance and routes read queries to on-demand replica nodes. This allows you to add replicas for periods of high traffic and remove them when they are no longer needed, improving read performance while reducing infrastructure costs.
 
 ## Benefits
 
@@ -39,14 +39,6 @@ Any read-only transaction that might cause contention on your primary database i
 
 Ready to get started? Follow these steps:
 
-<Steps>
-  <Step title="Start your instance">
-    Use the [Quickstart guide](/quickstart) to set up your first Springtail database instance.
-  </Step>
-  <Step title="Manage your instance">
-    Check out our [How-to guides](/guides/index) for tips on managing your Springtail instances.
-  </Step>
-  <Step title="Explore Springtail's architecture">
-    Dive into the [Core Concepts](/concepts/springtail) to understand the underlying architecture of Springtail.
-  </Step>
-</Steps>
+1. Use the [Quickstart guide](Quickstart) to set up your first Springtail database instance.
+1. Check out our [How-to guides](HowTo) for tips on managing your Springtail instances.
+1. Dive into the [Architecture](Architecture) to understand the underlying architecture of Springtail.
