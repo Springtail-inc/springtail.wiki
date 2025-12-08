@@ -15,6 +15,7 @@
     * [[User Credentials]]
   * [[Query Nodes]]
     * [[Startup]]
+    * [[Foreign Data Wrapper]]
     * [[Secondary Services]]
   * [[Shared Components]]
     * [[System Properties]]
