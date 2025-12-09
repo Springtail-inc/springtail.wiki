@@ -31,5 +31,5 @@
   * [[Configuring PostgreSQL]]
 * [[Testing]]
 * [[Performance]]
-* [[Compatibility]]
+* [[Postgres Compatibility]]
 * [[FAQ]]
