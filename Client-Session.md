@@ -193,3 +193,68 @@ Server sessions send responses back to the client session via callbacks:
 - **ErrorResponse**: Query failed with error details
 
 The client session forwards these responses directly to the client, maintaining protocol transparency.
+
+## Server Session Callbacks
+
+Server sessions invoke callbacks on the client session to report completion and status:
+
+### Message Response Callback
+
+Called when a message completes execution:
+
+**For Each Message:**
+- Server session executes all statements in the message
+- Sends completion notification to client session
+- Client session updates statement cache
+- Records success or failure status
+
+**Statement Cache Updates:**
+- Add prepared statements to cache
+- Add cursors to cache
+- Track transaction state changes
+- Remove closed statements/portals
+
+### Ready For Query Callback
+
+Called when the server sends ReadyForQuery:
+
+**Transaction Status Update:**
+- Update transaction status (I/T/E)
+- Clear associated session if no longer in transaction
+- Perform transaction commit/rollback in cache
+
+**State Synchronization:**
+- Replay pending state to other server sessions
+- Ensure all server sessions have consistent session state
+- Only done when outside transactions
+
+## Thread Safety
+
+The Client Session operates within a single-threaded asynchronous I/O model:
+
+- Each client session runs on a single I/O thread
+- No locking required within a client session
+- Server session callbacks execute on the same thread
+- Message queues use locks for cross-thread notifications
+- Failover notifications use mutex-protected queue
+
+## Performance Considerations
+
+### Message Batching
+Multiple messages are grouped together to reduce round trips between the proxy and PostgreSQL server. This is especially beneficial for extended protocol sequences (Parse/Bind/Execute/Sync).
+
+### Read Replica Routing
+Read-only queries are offloaded to replica servers, reducing load on the primary and improving overall throughput. This works transparently as long as the client is not in a transaction.
+
+### Connection Pooling
+Server sessions can be pooled and reused across different client sessions, avoiding the overhead of establishing new connections and re-authenticating.
+
+### Statement Cache Optimization
+The statement cache minimizes the overhead of session replay by:
+- Only replaying statements not yet seen by a server
+- Tracking which servers have which state
+- Compacting history on transaction commit
+- Removing redundant statements
+
+### Pipelined Execution
+Server sessions pipeline messages to PostgreSQL, allowing multiple messages to be sent before waiting for responses. This reduces latency and improves throughput.
