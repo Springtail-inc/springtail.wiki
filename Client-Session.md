@@ -228,6 +228,46 @@ Called when the server sends ReadyForQuery:
 - Ensure all server sessions have consistent session state
 - Only done when outside transactions
 
+## Statement Cache Interaction
+
+The client session maintains a History Cache that tracks query statements and their properties:
+
+### Session History
+
+Long-lived state that persists across transactions:
+- **SET statements**: Session variables (e.g., work_mem, search_path)
+- **PREPARE statements**: Named prepared statements
+- **DECLARE WITH HOLD**: Cursors that survive transaction end
+- **LISTEN statements**: Notification channels
+
+### Transaction History
+
+Transaction-scoped state that exists only within a transaction:
+- All statements executed in the current transaction
+- Rolled back on ROLLBACK or error
+- Merged to session history on successful COMMIT
+- Organized by savepoint levels
+
+### History Cache Operations
+
+**Adding Statements:**
+- Parse each query to determine type and properties
+- Track read-safety, dependencies, and side effects
+- Associate with current transaction or savepoint level
+- Store metadata for replay purposes
+
+**Replay for Server Sessions:**
+- Query cache for statements needed by a server session
+- Filter by session vs transaction scope
+- Filter by read-only vs read-write
+- Generate dependency messages in correct order
+
+**Transaction Operations:**
+- **Commit**: Merge transaction history to session history
+- **Rollback**: Discard entire transaction history
+- **Savepoint**: Create nested scope level
+- **Rollback to Savepoint**: Discard statements after savepoint
+
 ## Thread Safety
 
 The Client Session operates within a single-threaded asynchronous I/O model:
