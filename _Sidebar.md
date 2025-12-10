@@ -9,7 +9,7 @@
     * [[Vacuumer]]
     * [[Recovery]]
   * [[Proxy Nodes]]
-    * [[Session Lifecycle]]
+    * [[Session Management]]
     * [[Client Session]]
     * [[Server Session]]
     * [[Connection Pooling]]
