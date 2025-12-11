@@ -10,6 +10,7 @@
     * [[Recovery]]
   * [[Proxy Nodes]]
     * [[Session Management]]
+    * [[Message Flow Overview]]
     * [[Client Session]]
     * [[Server Session]]
     * [[Connection Pooling]]
