@@ -58,7 +58,7 @@ Here is a list of various configuration components and what they belong to:
 
 ## Redis Cache
 
-A very important part of **Properties** is **RedisCache*. This component actually stores all the data read from Redis and **Properties** class accesses all the data through this cache. To keep up to date with the changes in Redis, the cache registers for generic notifications from Redis  and updates the internal storage as notifications are delivered. Also, when the data are changed by **Properties**, the change will be applied to the cache first and then propagated by the cache to Redis.
+A very important part of **Properties** is **RedisCache**. This component actually stores all the data read from Redis and **Properties** class accesses all the data through this cache. To keep up to date with the changes in Redis, the cache registers for generic notifications from Redis  and updates the internal storage as notifications are delivered. Also, when the data are changed by **Properties**, the change will be applied to the cache first and then propagated by the cache to Redis.
 
 **RedisCache** also delivers an important Redis data update notification mechanism. It allows system services to register with RedisCache for notifications and be notified when updates happen.
 
