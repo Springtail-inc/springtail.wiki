@@ -10,6 +10,28 @@ The system is composed of the following components:
     * **Primary Session:** The connection from the Proxy to the primary database instance.
     * **Replica Session:** The connection from the Proxy to the replica (if a replica is available).
 
+The diagram below shows the message path from a client through the proxy into the client-facing session and branching to primary and replica server sessions.
+
+```mermaid
+flowchart LR
+  Client[Client]
+  Proxy[Proxy Server]
+  CSession[Client Session]
+  SPrimary["Server Session (Primary)"]
+  SReplica["Server Session (Replica)"]
+
+  Client -->|connect/request| Proxy
+  Proxy -->|accept/dispatch| CSession
+
+  CSession -->|request| SPrimary
+  CSession -->|request| SReplica
+
+  SPrimary -->|response| CSession
+  SReplica -->|response| CSession
+
+  CSession -->|response| Client
+```
+
 ---
 
 ### Data Routing Engine (Read/Write Splitting)
