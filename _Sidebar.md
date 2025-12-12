@@ -16,7 +16,7 @@
     * [[Database Instances and Pooling]]
     * [[User Management]]
   * [[Query Nodes]]
-    * [[Startup]]
+    * [[Query Node Lifecycle]]
     * [[Foreign Data Wrapper]]
     * [[DDL Manager]]
     * [[XID Subscriber]]
