@@ -32,6 +32,7 @@
 * [[Deployment]]
   * [[Quickstart]]
   * [[Configuring PostgreSQL]]
+  * [[Redis Configuration]]
   * [[Local Cluster Deployment]]
   * [[AWS EC2 Based Deployment]]
     * [[Customer Actions]]
