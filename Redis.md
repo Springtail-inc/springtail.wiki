@@ -8,7 +8,7 @@ The configuration database has the following data structures:
 
 1. **&lt;instance id&gt;:instance_state** -- this is a hash table that has Postgres database id as a key and Springtail state of that database as a value. During normal operation the state of the database is set to `running`. When a new database is first introduced for replication, its state will be set to `initialize`.
 2. **&lt;instance id&gt;:db_config** -- this is a hash table that has Postgres database id a a key and Springtail configuration data for this database as a value. Here are the data stored per database:
-`
+```
 {
    "name": "<database name>",
    "replication_slot": "<replication slot name>",
@@ -17,7 +17,7 @@ The configuration database has the following data structures:
        "schemas": [<list of replicated schemas or "*">]
    }
 }
-`
+```
 3. **&lt;instance id&gt;:fdw**
 4. **&lt;instance id&gt;:instance_config**
 5. **&lt;instance id&gt;:fdw_ids**
