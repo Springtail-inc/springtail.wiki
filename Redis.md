@@ -37,7 +37,7 @@ The configuration database has the following data structures:
 ```
 "primary_db": "{
     "host": "<primary Postgres database host name>",
-   "port": <primary Postgres database port>
+    "port": <primary Postgres database port>
 }"
 "system_settings": "{
     "logging": {
