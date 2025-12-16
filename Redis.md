@@ -31,7 +31,7 @@ The configuration database has the following data structures:
     "sync_seconds": <sync time>
 }
 ```
-:During normal operation the state of FDW will be set to `running`.
+* During normal operation the state of FDW will be set to `running`.
 
 4. **&lt;instance id&gt;:instance_config** -- this is a hash table that has 
 5. **&lt;instance id&gt;:fdw_ids**
