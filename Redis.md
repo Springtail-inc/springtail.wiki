@@ -18,7 +18,20 @@ The configuration database has the following data structures:
    }
 }
 ```
-3. **&lt;instance id&gt;:fdw**
+3. **&lt;instance id&gt;:fdw** -- this is a hash table that has an FDW id as a key and an FDW configuration as a value. Here are the data stored in this hash table per FDW:
+```
+{
+    "db_prefix": "<database name prefix>",
+    "fdw_user": "<name of FDW user>",
+    "host": "<host name>",
+    "password": "<user password>",
+    "port": <database port>,
+    "proxy_password": "<proxy password>",
+    "state": "<FDW state>",
+    "sync_seconds": <sync time>
+}
+```
+During normal operation the state of FDW will be set to `running`.
 4. **&lt;instance id&gt;:instance_config**
 5. **&lt;instance id&gt;:fdw_ids**
 6. **&lt;instance id&gt;:fdw_dbs**
