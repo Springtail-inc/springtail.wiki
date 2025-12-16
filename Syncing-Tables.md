@@ -2,7 +2,7 @@
 
 ## Overview
 
-Springtail synchronizes tables from a primary PostgreSQL database using a sophisticated multi-stage pipeline that coordinates table copying with ongoing replication. The system ensures consistency by tracking PostgreSQL transaction IDs (XIDs) and using snapshot-based visibility rules to determine which mutations should be applied to the copying tables.
+Springtail synchronizes tables from a primary PostgreSQL database using a sophisticated architecture that coordinates table copying with an ongoing three-stage replication pipeline (Log Writer → Log Reader → Committer). The PgCopyTable component operates independently to perform bulk table copies while the pipeline ensures consistency by tracking PostgreSQL transaction IDs (XIDs) and using snapshot-based visibility rules to determine which mutations should be applied during and after the copy.
 
 This document describes the architecture for synchronizing tables into Springtail, with particular emphasis on:
 - How the replication pipeline is stalled during table copies
@@ -19,7 +19,10 @@ The orchestration hub for Springtail's replication pipeline. Manages a three-sta
 
 1. **Log Writer Thread** - Connects to PostgreSQL replication stream and writes to log files
 2. **Log Reader Thread** - Reads log files and parses transactions (via PgLogReader)
-3. **Copy Thread** - Coordinates table synchronization requests from Redis queue
+3. **Committer** - Processes committed transactions and coordinates garbage collection
+
+**Additional Coordination Thread:**
+- **Copy Thread** - Coordinates table synchronization requests from Redis queue, using PgCopyTable to perform the actual copying while ensuring consistent snapshots through pipeline coordination
 
 **State Machine:**
 ```
@@ -41,7 +44,7 @@ STATE_STOPPED        → Shutdown state
 ### PgCopyTable
 **Location:** `src/pg_repl/pg_copy_table.{cc,hh}`
 
-Handles the actual table copying using PostgreSQL's binary COPY protocol.
+A separate component (not part of the main replication pipeline) that handles the actual table copying using PostgreSQL's binary COPY protocol. Invoked by PgLogMgr's Copy Thread and interacts with the pipeline through SyncTracker to ensure consistent snapshots.
 
 **Key Features:**
 - Multi-threaded: Uses 4 worker threads to copy tables in parallel
@@ -74,7 +77,7 @@ struct PgCopyResult {
 ### SyncTracker
 **Location:** `src/pg_log_mgr/sync_tracker.{cc,hh}`
 
-Tracks table synchronization state and determines when mutations should be skipped during log replay.
+Tracks table synchronization state and determines when mutations should be skipped during log replay. Acts as the bridge between PgCopyTable and the replication pipeline.
 
 **Four Primary Data Structures:**
 
