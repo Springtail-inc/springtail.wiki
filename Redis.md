@@ -6,7 +6,7 @@ Springtail has two main purposes for Redis. First is to store configuration in i
 
 The configuration database has the following data structures:
 
-1. **&lt;instance id&gt;:instance_state** 
+1. **&lt;instance id&gt;:instance_state** -- this is a hash table that has Postgres database id as a key and Springtail state of that database as a value. During normal operation the state of the database is set to `running`.
 2. **&lt;instance id&lt;:db_config**
 3. **&lt;instance id&lt;:fdw**
 4. **&lt;instance id&lt;:instance_config**
