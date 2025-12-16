@@ -30,11 +30,11 @@ This will run all of the integration tests.
 
 # Integration test framework
 
-# Overview
+## Overview
 
 Our SQL test runner operates using individual test files which each represent a single test case.  These test cases can then be bundled together into test sets, which share a single global setup and cleanup phase.
 
-# Running the tests
+## Running the tests
 
 Tests are run using `test_runner.py` which is located in `python/testing`.  It requires a YAML configuration file with the following parameters:
 
@@ -178,7 +178,7 @@ python3 test_runner.py -o <overlay> [<test_set> <test_case_1> <test_case_2> ...]
 python3 test_runner.py -c <config>
 ```
 
-# Test Case
+## Test Case
 
 A test case is defined by a single file which has the following structure:
 
@@ -230,11 +230,11 @@ A test case is defined by a single file which has the following structure:
 <line> ::= <sql> | <comment> | <section> | <directive>
 ```
 
-## Sections
+### Sections
 
 There are 2 required sections and 2 optional sections of every test case.
 
-### Metadata (optional)
+#### Metadata (optional)
 
 The `metadata` section defines variables for the overall test case.
 
@@ -256,7 +256,7 @@ The `metadata` section defines variables for the overall test case.
 - `require_overlays`
     - Specifies the list of overlays that are required to be able to run this test case
 
-### Test (required)
+#### Test (required)
 
 The `test` section defines the actual sql commands to run for this test case.  There are also a number of directives available to better control the behaviors of the test.
 
@@ -285,7 +285,7 @@ The `test` section defines the actual sql commands to run for this test case.  T
 - `streaming`
     - Enables streaming
 
-### Verify (required)
+#### Verify (required)
 
 The `verify` section defines sql commands that are run against both the primary and the Springtail replica and then have their results compared to ensure that the test has run successfully.  These can consist of `SELECT` statements or the following directives:
 
@@ -298,7 +298,7 @@ The `verify` section defines sql commands that are run against both the primary 
 - `swtich_db`
     - Changes the current transaction to use specified database.This forces all the further instructions or SQL statements to apply only to this database.
 
-### Cleanup (optional)
+#### Cleanup (optional)
 
 The `cleanup` section defines sql commands that are run against the primary after the verification step to revert any changes you don’t want visible to the next test in the test set. This section allows the following directives:
 
@@ -372,13 +372,6 @@ A test set execution is composed of the following steps:
 - Cleanup
     - Runs the `cleanup` from the global configuration to prepare for the next test set.
 
-# New functionality
-
-To be able to run recovery tests effectively we need the following functionality added to integration test framework.
-
-1. We need a way to change a specific parameter in `system.json.test` file. For example, for testing recovery, I need to set the following log manager parameters: `log_size_rollover_threshold` to a much smaller size to enable log rotation and `archive_logs` to true to move logs to archive directory instead of removing them.
-2. We need a way to modify Postgress config for specific sets of tests. For example, for recovery I needed to change `/etc/postgresql/16/main/postgresql.conf` file to set `logical_decoding_work_mem` configuration parameter to 64kB. This change allows to test streaming with recovery.
-3. Because the same values of xids are not guaranteed between two runs of the same SQL file and the xids values that we log in xact logs are not consecutive, we need a way to specify the  xid to recover to by their position in the xact log files, not by their value.
 
 # TODO
 ### Performance tests
