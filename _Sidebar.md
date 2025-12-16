@@ -37,6 +37,7 @@
   * [[AWS EC2 Based Deployment]]
     * [[Customer Actions]]
 * [[Testing]]
+* [[Load Generator]]
 * [[Performance]]
 * [[Postgres Compatibility]]
 * [[FAQ]]
