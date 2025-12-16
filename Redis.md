@@ -237,3 +237,22 @@ The configuration database has the following data structures:
 ```
 
 ## Redis data database
+
+This database contains data structures used by Springtail system at runtime. It contains the following data structures:
+
+1. **&lt;instance id&gt;:queue:ddl:xid:&lt;db id&gt;:&lt;xid&gt;** -- Queue of DDL operations for a given XID coming out of the LogParser.
+2. **&lt;instance id&gt;:queue:index:ddl:xid:&lt;db id&gt;:&lt;xid&gt;** -- Queue of DDL index operations for a given XID coming out of the GC1 LogParser.
+3. **&lt;instance id&gt;:hash:ddl:pc** -- HASH of pre-commit DDL operations. Stored with a key of `<db id>:<xid>`.
+4. **&lt;instance id&gt;:queue:ddl:fdw:&lt;FDW id&gt;** -- Queue of DDL changes for the FDW to process coming out of the Committer.
+5. **&lt;instance id&gt;:hash:ddl:fdw** -- Hash set of schema XIDs per FDW. Hash key: `<db id>:<fdw id>`, value: `<schema xid>`.
+6. **&lt;instance id&gt;:queue:sync_tables:&lt;db id&gt;** -- Queue for table sync requests; value is the table OID/TID.
+7. **&lt;instance id&gt;:string:log_resync:&lt;db id&gt;** -- Key / value for log mgr resync point; value is `<filename>:<offset>`.
+8. **&lt;instance id&gt;:hash:sync_table_ops:&lt;db id&gt;** -- Hash table holding the table operations (drop, create and update_roots) for each table sync. Each entry in the hash is stored as a JSON array of JSON objects.
+9. **&lt;instance id&gt;:hash:liveness** -- Hash set for tracking liveness of a daemon. This hash is used by coordinator.
+10. **&lt;instance id&gt;:set:db_tables:&lt;db id&gt;** -- Set holding schema.table names for each database. Value is a list of `<quoted(schema)>.<quoted(table)>`.
+11. **&lt;instance id&gt;:hash:idx:ddl:pc** -- Hash set of pre-commit DDL operations for index mutations. Stored with a key of `<db id>:<xid>`.
+12. **&lt;instance id&gt;:hash:invalid_tables** -- Hash set of excluded items for a given `<instance id>`. Key: `<table_oid>`, value: `<json>`.
+13. **&lt;instance id&gt;:fdw_min_xids** -- Hash set of min XIDs per `<fdw id>:<db id>` for a given `<instance id>`. Key: `<fdw id>:<db id>`, value: `<min xid>`.
+14. **&lt;instance id&gt;:fdw_pids** -- Set of new FDW processes that have not started querying the database yet. Value: `<fdw id>:<db id>:<pid>`.
+15. **&lt;instance id&gt;:set:db_index_xids:&lt;db id&gt;** -- Set holding index XIDs for each db id. Value: `<xid>`.
+16. **&lt;instance id&gt;:vacuum_cutoff_xids -- Hash of vacuum cutoff XIDs per db_id for a given `<instance id>`. Key: `<db id>`, Value: `<cutoff xid>`.
