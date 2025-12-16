@@ -305,7 +305,7 @@ The `cleanup` section defines sql commands that are run against the primary afte
 - `swtich_db`
     - Changes the current transaction to use specified database.This forces all the further instructions or SQL statements to apply only to this database.
 
-# Test Set
+## Test Set
 
 A test set is composed of a set of test cases along with a global configuration.  The test case is specified using a directory, the test cases are files within that directory that end with the `.sql` extension.  The global configuration is a special file named `__config.sql` which uses a similar, but slightly different and simplified format from the test cases.
 
@@ -338,7 +338,7 @@ A test set is composed of a set of test cases along with a global configuration.
 	<line> ::= <sql> | <comment> | <section> | <directive>
 ```
 
-## Global configuration
+### Global configuration
 
 The global configuration also has an optional `metadata` section which can contain the following instructions:
 
@@ -357,7 +357,7 @@ The `setup` section of the global configuration specifies any SQL commands that 
 
 The `cleanup` section of the global configuration specifies any SQL commands that should be run after Springtail is shutdown.  Ideally this would revert the database to it’s state prior to the test set running so that another test set can be run.
 
-## Running a test set
+### Running a test set
 
 A test set execution is composed of the following steps:
 
