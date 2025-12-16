@@ -1,5 +1,3 @@
-# Testing
-
 # Overview
 
 There are currently three major categories of tests:
