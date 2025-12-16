@@ -214,9 +214,26 @@ The configuration database has the following data structures:
 "hostname:ingestion": "<ingestion host name>"
 
 ```
-5. **&lt;instance id&gt;:fdw_ids**
-6. **&lt;instance id&gt;:fdw_dbs**
-7. **&lt;instance id&gt;:admin_console**
-8. **&lt;instance id&gt;:coordinator_state**
+* `system_settings` contains an example configuration.
+5. **&lt;instance id&gt;:fdw_ids** - this is a set that contains a list of ids for FDWs configured for this database instance.
+6. **&lt;instance id&gt;:fdw_dbs** - this is a hash table that maps FDW id to a JSON array of database ids supported by this FDW instance:
+```
+[<db id 1>, <db id 2>, ..., <db id n>]
+```
+7. **&lt;instance id&gt;:admin_console** - this is a hash table that daemon processes use to publish their admin IP address and port for HTTP access. The key of this table is in the format `<instance key>:<process name>` and the value is an IP address and port number that admin process listens on. Here is an example:
+```
+"test:pg_log_mgr_daemon": "0.0.0.0:47057"
+"test:pg_xid_subscriber_daemon": "0.0.0.0:50361"
+"test:pg_ddl_daemon": "0.0.0.0:42641"
+"test:proxy": "0.0.0.0:58435"
+```
+* Here instance key is needed to differentiate between FDW instances because both `pg_xid_subscriber_daemon` and `pg_ddl_daemon` exist in each FDW.
+8. **&lt;instance id&gt;:coordinator_state** - this is a hash table that contains the state of all coordinators. Coordinator is a process that is used to monitor that Springtail processes are alive in each container. It is also responsible for loading up to date libraries and executables into the container. The key is a combination of instance type and instance key, `<instance type>:<instance key>`, and the value is the state of that specific instance. Here is an example of the data stored in this hash table:
+```
+"proxy:default": "running"
+"ingestion:default": "running"
+"fdw:fdw1": "running"
+"fdw:fdw2": "running"
+```
 
 ## Redis data database
