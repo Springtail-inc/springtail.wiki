@@ -655,14 +655,14 @@ Allows client to opt-in to specific SHM caches.
                      │ Access table schema
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ TableMgrClient (client-side)                                 │
+│ TableMgrClient (client-side)                                │
 │  get_schema(db_id, table_id, xid)                           │
 └────────────────────┬────────────────────────────────────────┘
                      │
                      │ Check SchemaCache (in-process)
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ SchemaCache::get()                                           │
+│ SchemaCache::get()                                          │
 │  - Cache hit? Return constructed SchemaMetadata             │
 │  - Cache miss? Call populate function                       │
 └────────────────────┬────────────────────────────────────────┘
@@ -670,15 +670,15 @@ Allows client to opt-in to specific SHM caches.
                      │ Cache miss
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ Client::get_schema() - Check SHM Cache                       │
-│  - ShmCache hit? Deserialize protobuf, return              │
-│  - ShmCache miss? Issue gRPC call                          │
+│ Client::get_schema() - Check SHM Cache                      │
+│  - ShmCache hit? Deserialize protobuf, return               │
+│  - ShmCache miss? Issue gRPC call                           │
 └────────────────────┬────────────────────────────────────────┘
                      │
                      │ gRPC: GetSchemaRequest
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ sys_tbl_mgr::Service (server-side gRPC handler)              │
+│ sys_tbl_mgr::Service (server-side gRPC handler)             │
 └────────────────────┬────────────────────────────────────────┘
                      │
                      │ Route to Server
@@ -701,16 +701,16 @@ Allows client to opt-in to specific SHM caches.
                      │ Construct SchemaMetadata
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ SchemaMetadata object constructed                            │
+│ SchemaMetadata object constructed                           │
 │  - columns: vector<SchemaColumn>                            │
 │  - indexes: vector<Index>                                   │
-│  - access_range: XID validity range                        │
+│  - access_range: XID validity range                         │
 └────────────────────┬────────────────────────────────────────┘
                      │
                      │ Serialize to protobuf
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ proto::GetSchemaResponse                                     │
+│ proto::GetSchemaResponse                                    │
 │  - Serialized schema columns                                │
 │  - Serialized indexes                                       │
 └────────────────────┬────────────────────────────────────────┘
@@ -718,7 +718,7 @@ Allows client to opt-in to specific SHM caches.
                      │ gRPC response
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ Client receives response                                     │
+│ Client receives response                                    │
 │  - Store in SHM cache (for other processes)                 │
 │  - Store in SchemaCache (for local reuse)                   │
 │  - Return SchemaMetadataPtr to caller                       │
@@ -759,7 +759,7 @@ Return TableMetadataPtr
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│ PostgreSQL Event Trigger                                     │
+│ PostgreSQL Event Trigger                                    │
 │  - Captures CREATE TABLE event                              │
 │  - Sends PgMsgTable via replication stream                  │
 └────────────────────┬────────────────────────────────────────┘
@@ -767,7 +767,7 @@ Return TableMetadataPtr
                      │ Replication message
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ Server::create_table(db_id, xid, msg)                        │
+│ Server::create_table(db_id, xid, msg)                       │
 │  - Acquire write lock (_write_mutex)                        │
 │  - Assign new table_id                                      │
 └────────────────────┬────────────────────────────────────────┘
@@ -792,21 +792,21 @@ Return TableMetadataPtr
                      │ Generate DDL JSON for DDL manager
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ Return DDL JSON string                                       │
+│ Return DDL JSON string                                      │
 │  - DDL manager will track and apply on commit               │
 └────────────────────┬────────────────────────────────────────┘
                      │
                      │ Transaction commits...
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ Server::finalize(db_id, xid, call_sync=true)                 │
+│ Server::finalize(db_id, xid, call_sync=true)                │
 │  - Acquire unique lock on _write_mutex                      │
 └────────────────────┬────────────────────────────────────────┘
                      │
                      │ Persist to disk
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ Write to System Tables                                       │
+│ Write to System Tables                                      │
 │  - TableNames: Insert (table_id, name, xid, exists=true)    │
 │  - Schemas: Insert (table_id, col, xid) for each column     │
 │  - Indexes: Insert (table_id, PRIMARY_INDEX, xid)           │
@@ -816,23 +816,23 @@ Return TableMetadataPtr
                      │ Sync to disk
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ SystemTable::sync() for each modified system table           │
+│ SystemTable::sync() for each modified system table          │
 └────────────────────┬────────────────────────────────────────┘
                      │
                      │ Update SHM caches
                      ▼
-┌─────────────────────────────────────────────────────────────┐
+┌──────────────────────────────────────────────────────────────────┐
 │ ShmCache::update_committed_xid(db, xid, has_schema_changes=true) │
-│  - Records schema change at this XID                        │
-│  - Updates committed XID timestamp                          │
-└────────────────────┬────────────────────────────────────────┘
+│  - Records schema change at this XID                             │
+│  - Updates committed XID timestamp                               │
+└────────────────────┬─────────────────────────────────────────────┘
                      │
                      │ Clear uncommitted caches
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ _table_cache.clear(db)                                       │
-│ _schema_cache.clear(db)                                      │
-│ _index_cache.clear(db)                                       │
+│ _table_cache.clear(db)                                      │
+│ _schema_cache.clear(db)                                     │
+│ _index_cache.clear(db)                                      │
 │ ... (but NOT _table_existence_cache)                        │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -843,25 +843,25 @@ When DDL changes occur, caches must be invalidated:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│ DDL Operation Committed (e.g., ALTER TABLE ADD COLUMN)       │
+│ DDL Operation Committed (e.g., ALTER TABLE ADD COLUMN)      │
 └────────────────────┬────────────────────────────────────────┘
                      │
                      │ DDL manager notifies FDW
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ FDW detects schema change at new XID                         │
+│ FDW detects schema change at new XID                        │
 └────────────────────┬────────────────────────────────────────┘
                      │
                      │ Invalidate local cache
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ Client::invalidate_table(db_id, table_id, xid)               │
+│ Client::invalidate_table(db_id, table_id, xid)              │
 └────────────────────┬────────────────────────────────────────┘
                      │
                      │ Propagate to SchemaCache
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ SchemaCache::invalidate_table(db, tid, xid)                  │
+│ SchemaCache::invalidate_table(db, tid, xid)                 │
 │  - Marks schema entry as ending at xid                      │
 │  - Future access beyond xid triggers refetch                │
 └────────────────────┬────────────────────────────────────────┘
@@ -869,7 +869,7 @@ When DDL changes occur, caches must be invalidated:
                      │ SHM cache already updated by Server during finalize
                      ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ ShmCache has new schema version cached                       │
+│ ShmCache has new schema version cached                      │
 │  - Next get_schema(xid > old_xid) will hit SHM cache        │
 │  - Or fetch from server if not in SHM                       │
 └─────────────────────────────────────────────────────────────┘
