@@ -186,8 +186,6 @@ INFO[0000] mountType: virtiofs
 
 ### Build the code
 
-To access the code in Github you’ll need to create a ssh key and authorize it with SSO:  [[Instructions](https://docs.github.com/en/enterprise-cloud@latest/authentication/authenticating-with-saml-single-sign-on/authorizing-an-ssh-key-for-use-with-saml-single-sign-on)](https://docs.github.com/en/enterprise-cloud@latest/authentication/authenticating-with-saml-single-sign-on/authorizing-an-ssh-key-for-use-with-saml-single-sign-on)
-
 ```bash
 git clone [git@github.com](mailto:git@github.com):Springtail-inc/springtail.git
 cd springtail
