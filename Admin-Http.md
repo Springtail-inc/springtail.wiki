@@ -2,18 +2,44 @@
 
 ## Overview
 
-The `AdminServer` class provides an embedded HTTP server for administrative and monitoring purposes. It's implemented as a singleton with threading support, allowing dynamic registration of GET and POST request handlers. The server automatically binds to an available port and publishes its address to Redis for service discovery.
+`AdminServer` provides an embedded HTTP administration interface for Springtail services.
+It runs as a singleton service, starts its own thread, and exposes a small HTTP API for
+health checks, configuration inspection, logging control, and dynamically registered
+administrative endpoints. The server automatically binds to an available port and publishes its address to Redis for service discovery.
+
+The server is built on top of `httplib::Server` and uses JSON for all request and response
+payloads.
 
 ## Features
 
-- **Embedded HTTP server** using the cpp-httplib library
+- **Embedded HTTP server** using the `cpp-httplib` library
 - **Dynamic route registration** for GET and POST handlers
 - **Built-in health and configuration endpoints**
-- **Centralized error handling** with structured JSON responses
-- **Thread-safe route management** using shared mutexes
-- **Service discovery** via Redis integration
+- **Centralized error handling and response formatting** with structured JSON responses
+- **Thread-safe dynamic route management** using shared mutexes
+- **Automatic service discovery** via Redis integration
 - **Logging control** through HTTP endpoints
 - **Single-threaded request processing** for simplicity
+- **Runs in a dedicated thread**
+- **Singleton-based lifecycle management**
+
+## Lifecycle
+
+The AdminServer instance is created automatically when first accessed.
+Startup and shutdown are managed through the common Singleton infrastructure.
+
+On startup:
+
+- The HTTP server thread is started
+- Default routes are registered
+- The server binds to an IP and port
+- The bound address is published to Redis
+
+On shutdown:
+
+- The HTTP server is stopped
+- The server thread is joined
+- Resources are released cleanly
 
 ## Class Declaration
 
@@ -218,7 +244,54 @@ Updates logging configuration dynamically.
 }
 ```
 
-## HttpError Exception
+## Custom Route Registration
+
+The users of this class may dynamically register and deregister administrative routes.
+
+```cpp
+GET Routes
+using GetHandler =
+    std::function<void(
+        const std::string& path,
+        const httplib::Params& params,
+        nlohmann::json& json_response
+    )>;
+```
+
+Routes are matched by exact path.
+
+```cpp
+POST Routes
+using PostHandler =
+    std::function<void(
+        const std::string& path,
+        const httplib::Params& params,
+        const std::string& body,
+        nlohmann::json& json_response
+    )>;
+```
+
+## Error Handling
+
+All request handlers are executed inside a common error wrapper that:
+- Converts exceptions into JSON responses
+- Sets appropriate HTTP status codes
+- Logs errors consistently
+
+Supported Error Types
+- `HttpError` for application-level HTTP failures
+- JSON parsing errors
+- Standard C++ exceptions
+- Unknown exceptions
+
+### `HttpError` Exception
+
+HttpError represents an HTTP-aware exception type.
+
+**Features**:
+- Custom error message
+- Explicit HTTP status code
+- Automatically translated into JSON error responses
 
 ```cpp
 class HttpError : public Error
@@ -226,7 +299,7 @@ class HttpError : public Error
 
 Custom exception class for HTTP-specific errors with status codes.
 
-### Constructor
+#### Constructor
 
 ```cpp
 explicit HttpError(const std::string &msg, uint32_t error_code = 400)
@@ -236,7 +309,7 @@ explicit HttpError(const std::string &msg, uint32_t error_code = 400)
 - `msg`: Error message
 - `error_code`: HTTP status code (default: 400)
 
-### Method
+#### Method
 
 ```cpp
 uint32_t get_error_code()
@@ -246,7 +319,11 @@ Returns the HTTP error code associated with the exception.
 
 ## InternalHTTPServer Class
 
-Private nested class that extends `httplib::Server` to provide additional functionality.
+`InternalHTTPServer` is a private nested class that extends `httplib::Server` to provide additional functionality.
+
+**Capabilities**:
+- Retrieve bound IP and port at runtime
+- Convert HTTP requests into a human-readable string format for debugging
 
 ### Methods
 
@@ -372,9 +449,24 @@ std::unordered_map<std::string, PostHandler> _post_routes; // POST handler regis
 std::shared_mutex _mutex;                                  // Protects route maps
 ```
 
-## Usage Examples
+## Redis Integration
 
-### Basic Usage
+On startup, the server publishes its network location to Redis using:
+- Instance ID
+- Instance key
+- Program name
+
+This allows external tools and services to discover the active admin endpoint dynamically.
+
+## Usage
+
+Functionality:
+- The server listens on 0.0.0.0 by default
+- The port is assigned dynamically unless configured otherwise
+- All responses are JSON
+- Unregistered paths return HTTP 404
+
+### Basic Usage Example
 
 ```cpp
 // Server automatically starts when first accessed
