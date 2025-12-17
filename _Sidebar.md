@@ -25,6 +25,8 @@
     * [[Storage Layout]]
     * [[Memory Caches]]
     * [[Redis]]
+    * [[Common Init]]
+    * [[Singleton Services]]
     * [[Extension Support]]
     * [[Index Support]]
   * [[Web UI]]
