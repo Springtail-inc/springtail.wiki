@@ -8,7 +8,7 @@ The `Singleton` template class provides a thread-safe singleton pattern implemen
 
 - **Thread-safe initialization** using `std::call_once`
 - **Optional threading support** with automatic thread naming
-- **Service registration** integration for centralized shutdown management
+- **Service registration** integration with centralized shutdown management through `ServiceRegistry`
 - **Protected lifecycle hooks** for derived class customization
 - **Deleted copy/move semantics** to prevent duplication
 - **Atomic shutdown flag** for safe thread termination
@@ -168,6 +168,15 @@ Checks if the singleton instance exists.
 
 ## ServiceId Enum
 
+`ServiceId` uniquely identifies a logical service within the Springtail system.
+
+These identifiers are used for:
+
+- Dependency ordering
+- Thread naming
+- Coordinated shutdown
+- Service registration
+
 The `ServiceId` enum defines service identifiers for various components in the system:
 
 ```cpp
@@ -181,6 +190,8 @@ enum class ServiceId : int32_t {
     ServiceCountId
 }
 ```
+
+`ServiceInvalidId` is reserved for non-registered or internal services.
 
 ## Helper Functions
 
@@ -204,14 +215,167 @@ const std::string& springtail_get_service_name(ServiceId id)
 
 Functions for registering services and retrieving service names.
 
-## Usage Example
+### `springtail_register_service()`
+
+Registers a service shutdown callback with the global service registry.
+
+- Services are shut down in dependency order.
+- Registration is idempotent and enforced per service ID.
+- Typically invoked automatically by `Singleton`.
+
+Registered shutdown functions are executed during `springtail_shutdown()`.
+
+### `springtail_get_service_name()`
+
+Returns a human-readable name for a given `ServiceId`.
+
+Used for:
+
+- Logging
+- Thread naming
+- Debug output
+
+If a service ID is invalid, `"Invalid"` is returned.
+
+## Singleton Framework
+
+The `Singleton<T>` template provides a thread-safe, lifecycle-aware singleton implementation designed for long-lived system services.
+
+### Key Properties
+
+- Lazy exactly-once initialization
+- Exactly-once shutdown
+- Optional background thread
+- Dependency-aware cleanup
+- Integrated with service registry
+
+## Singleton Lifecycle
+
+### Instance Creation
+
+- The instance is created on first call to `get_instance()`.
+- Creation is guarded by `std::call_once`.
+- The derived class must have a default constructor.
+
+### Thread Management
+
+Singletons may optionally run a dedicated thread.
+
+To enable threading:
+
+- Call `start_thread()`.
+- Implement `_internal_run()`.
+
+Thread behavior:
+
+- Thread name is derived from `ServiceId`.
+- If no valid `ServiceId` exists, the type name is used.
+- Names are truncated to 15 characters to satisfy pthread limits.
+
+### Shutdown Semantics
+
+Shutdown is global and idempotent.
+
+When `shutdown()` is called:
+
+1. `_shutting_down` is set to true.
+2. `_internal_thread_shutdown()` is invoked.
+3. The thread is joined (if started).
+4. `_internal_shutdown()` is invoked.
+5. The instance is destroyed.
+
+Shutdown occurs exactly once, even if called multiple times.
+
+## Overrides in Derived Classes
+
+Derived classes may need to implement overrides for the following hooks. Some of these functions are for running and shutting down
+the internal thread, while another is simply for internal shutdown.
+
+### `_internal_run`
+
+Executed in the background thread.
+
+Must be overridden if `start_thread()` is used.
+
+---
+
+### `_internal_thread_shutdown`
+
+Used to wake or unblock the background thread prior to joining.
+
+Typical use cases:
+
+- Notifying condition variables
+- Closing file descriptors
+- Signaling event loops
+
+It does not have to be overriden, but if it is, it should signal termination for the thread run by this singleton service.
+
+### `_internal_shutdown`
+
+Final cleanup hook.
+
+Used for:
+
+- Releasing resources
+- Stopping dependent components
+- Final state updates
+
+If there are other threads owned by this service, this is the place to signal their termination and join them. 
+
+## Shutdown State Checking
+
+### `_is_shutting_down`
+
+Returns `true` if shutdown has been initiated.
+
+Intended for use inside `_internal_run()` loops to allow cooperative termination.
+
+## Constructor Behavior
+
+The `Singleton` constructor accepts an optional `ServiceId`.
+
+If a valid `ServiceId` is provided:
+
+- The service is automatically registered for shutdown.
+- The shutdown order is dependency-aware and is a part of the initialization framework.
+
+Default value for service id is `ServiceInvalidId`. This value ensures that the service **won't be registered** with initialization framework. It will be up to the user to figure out when and how to invoke `shutdown()` function.
+
+## Type Name Utility
+
+### `get_type_name<T>`
+
+Returns a demangled type name extracted from `__PRETTY_FUNCTION__`.
+
+Used internally for:
+
+- Thread naming fallback
+- Diagnostics
+
+Not intended as a stable ABI feature.
+
+## Typical Usage Pattern
+
+1. Define a service class inheriting from `Singleton<T>`.
+2. If you want this class to be a part of the global shutdown sequence, then you need to do the following:
+  * create a new service id in `ServiceId` enum
+  * in the constructor pass this new service id to `Singleton` constructor
+  * in `init.cc` file, setup dependencies for this service on the other existing services, for the very least it should depend on `ServiceRegisterId` because this is the id of the service that provides initialization and shutdown for Springtail base functionality
+  * in `init.cc` file, add the name of the new service to service names map `dependencies_names`
+3. Optionally start a background thread.
+4. Let the framework manage lifecycle and shutdown if the service id is assigned, otherwise manage it yourself.
+
+Shutdown is coordinated globally via `springtail_shutdown()`.
+
+Here is the usage example.
 
 ```cpp
 class MyService : public springtail::Singleton<MyService> {
     friend class springtail::Singleton<MyService>;
 
 protected:
-    MyService() : Singleton(springtail::ServiceId::UserMgrId) {
+    MyService() : Singleton(springtail::ServiceId::MyServiceId) {
         // Initialize your service
     }
 
@@ -246,6 +410,9 @@ private:
 
 // Usage
 int main() {
+
+    springtail_init(false);
+
     // Get instance and start thread
     MyService::get_instance()->start_thread();
     
@@ -253,7 +420,7 @@ int main() {
     MyService::get_instance()->process_request(request);
     
     // Shutdown (typically called from a signal handler)
-    MyService::shutdown();
+    springtail_shutdown();
 }
 ```
 
@@ -266,21 +433,19 @@ int main() {
 
 ## Design Considerations
 
-1. **CRTP Pattern**: Uses the Curiously Recurring Template Pattern for static polymorphism
-2. **Friend Declaration**: Derived classes should friend `Singleton<T>` to allow private constructor access
-3. **No Copy/Move**: All copy and move operations are explicitly deleted
-4. **Lazy Initialization**: Instance is created on first `get_instance()` call
-5. **Automatic Registration**: Services can self-register for centralized shutdown
+- No double initialization
+- No double shutdown
+- Deterministic shutdown order
+- Thread-safe lifecycle transitions
+- No dependency cycles allowed
+- Uses the Curiously Recurring Template Pattern (CRTP) for static polymorphism
+- Derived classes should friend `Singleton<T>` to allow private constructor access
+- All copy and move operations are explicitly deleted
+- Instance is created on first `get_instance()` call
+- Services can self-register for centralized shutdown
 
-## Dependencies
+This framework is designed for:
 
-- `<atomic>` - For atomic shutdown flag
-- `<mutex>` - For `std::call_once`
-- `<thread>` - For threading support
-- `<absl/log/check.h>` - For assertions
-
-## Notes
-
-- Thread names are truncated to 15 characters (Linux pthread limitation)
-- The singleton instance is never automatically destroyed; `shutdown()` must be called explicitly
-- Derived classes should make their constructors private/protected and friend the `Singleton` class
+- Long-lived system services
+- Daemons and infrastructure components
+- Deterministic startup/shutdown
