@@ -1,5 +1,3 @@
-# Development
-
 ## Code Structure
 
 ### Root directories
