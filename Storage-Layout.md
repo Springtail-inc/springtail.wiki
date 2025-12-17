@@ -304,4 +304,4 @@ Springtail's storage layer provides:
 - **Table-level**: Primary + secondary indexes with look-aside support
 - **Cache-level**: Unified page management with MVCC snapshots
 
-This architecture enables efficient OLTP-style queries while supporting MVCC for time-travel and concurrent access.
+This architecture enables efficient read-only OLTP-style queries while supporting MVCC for time-travel and concurrent access.
