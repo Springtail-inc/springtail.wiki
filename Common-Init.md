@@ -253,10 +253,129 @@ Guarantees:
 ### Logging 
 
 `DefaultLoggingRunner`:
-* Handles final logging and open telemetry shutdown.
+Handles final logging and open telemetry shutdown.
 
 `LoggingRunner`:
-* Initializes logging with optional overrides:
-* * Log filename
-* * Logging mask
-* * Daemon mode awareness
+Initializes logging with optional overrides:
+ * Log filename
+ * Logging mask
+ * Daemon mode awareness
+
+### Properties
+
+`PropertiesRunner`:
+Loads configuration from:
+* Environment
+* Optional Redis
+* Optional override file
+
+`PropertiesCacheRunner`:
+Initializes the Redis-backed configuration cache.
+
+### Daemon
+
+`DaemonRunner`:
+Handles process daemonization and PID management.
+
+### Exception Handling
+
+`ExceptionRunner`:
+Initializes signal handlers and backtrace support.
+
+### Redis
+
+`RedisMgrRunner`:
+Initializes and shuts down the Redis connection manager.
+
+### Coordinator Interface
+
+`CoordinatorRunner`:
+Starts the coordinator background thread.
+
+### Admin Interface
+
+`AdminServerRunner`:
+Starts and stops the admin HTTP server.
+
+## Service Registration and Shutdown
+
+### ServiceRegister
+
+ServiceRegister is a singleton responsible for:
+* Owning all active services
+* Enforcing startup order
+* Enforcing reverse shutdown order
+
+If startup fails midway:
+
+* Already-started services are stopped immediately
+* Initialization aborts
+
+### Dependency Graph
+
+Springtail defines an explicit service dependency graph which enforces correct shutdown ordering of the internal singleton services.
+This prevents resource teardown races. It uses topological sort on the predefined dependency graph. The sort is executed during runtime and
+will cause a fatal error is any cycle is detected. When a singleton service is initialized with a specific service id, it will be marked is
+active. During shutdown, topologically sorted list of services will be shutdown in the order defined by their dependencies.
+
+## Graceful Shutdown
+
+The shutdown is performed using `springtail_daemon_run()` function:
+
+```
+void springtail_daemon_run();
+```
+
+It blocks until one of the shutdown signals is received:
+
+* SIGINT
+* SIGTERM
+* SIGQUIT
+* SIGUSR1
+* SIGUSR2
+
+Once triggered:
+* The signal handlers for these signals are restored
+* Shutdown proceeds in dependency order
+
+The shutdown process is done by `springtail_shutdown()` function:
+
+```
+void springtail_shutdown();
+```
+
+It shuts down all registered services in topological order.
+
+Notes:
+
+* Uses precomputed dependency ordering
+* Calls each service’s registered shutdown function
+* Performs final Protobuf cleanup
+
+## Cross-Service Argument Storage
+
+This functionality is needed when we have command line arguments that need to be passed to specific `Singleton` services.
+It allows arbitrary typed arguments to be stored for the service that needs them and then retrieved by that service during initialization.
+
+To store an argument, use the following function:
+```
+springtail_store_argument<ServiceType>(
+    ServiceId service_id,
+    const std::string &arg_name,
+    const T &value
+);
+```
+
+To retrieve an argument, use the following function:
+```
+auto value = springtail_retreive_argument<ServiceType>(
+    service_id,
+    "arg_name",
+    true
+);
+```
+
+Guarantees:
+* Type-safe retrieval via std::any
+* Optional enforcement of required arguments
+* Fails on type mismatch
