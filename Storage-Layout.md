@@ -42,16 +42,22 @@ Offset  Size  Field
 
 The fixed data section contains a contiguous array of fixed-width rows. Each row has exactly `row_size` bytes and stores:
 
-- **Fixed-width values**: Integers, floats, booleans stored inline at specific byte offsets
-- **Null bitmaps**: Packed bits indicating which nullable fields are NULL
-- **Undefined bitmaps**: Packed bits for replication tracking (indicates unchanged fields)
+- **Fixed-width values**: Integers, floats stored inline at specific byte offsets (at the beginning of the row)
 - **Variable-data offsets**: 4-byte offsets into the variable data section for TEXT, BINARY, NUMERIC, and EXTENSION types
+- **Boolean fields**: Packed as bits after all fixed-width fields
+- **Null bitmaps**: Packed bits indicating which nullable fields are NULL (after boolean fields)
+- **Undefined bitmaps**: Packed bits for replication tracking (indicates unchanged fields). Note: undefined bitmaps are only present in write cache extents, not in on-disk table extents.
 
-Row layout is determined by the `ExtentSchema`, which calculates optimal field positions to minimize padding while respecting alignment requirements.
+Row layout is determined by the `ExtentSchema` (see `src/storage/schema.cc:79-162`), which places fixed-width fields first, then boolean bits, null bits, and finally undefined bits (if applicable) at the end of the row.
 
-**Example row structure** (simplified):
+**Example row structure for on-disk extents** (simplified):
 ```
-[null_bitmap: 1 byte] [undefined_bitmap: 1 byte] [int64_field: 8 bytes] [text_offset: 4 bytes] [bool_field: 1 bit in byte] ...
+[int64_field: 8 bytes] [text_offset: 4 bytes] [int32_field: 4 bytes] [bool_field: 1 bit] [null_bits: N bits]
+```
+
+**Example row structure for write cache extents** (simplified):
+```
+[int64_field: 8 bytes] [text_offset: 4 bytes] [int32_field: 4 bytes] [bool_field: 1 bit] [null_bits: N bits] [undefined_bits: M bits]
 ```
 
 ### 3. Variable Data
@@ -67,7 +73,7 @@ The deduplication hash (in `Extent::_variable_hash`) maps `string_view` → offs
 
 ## Field Abstraction
 
-The `Field` class hierarchy provides type-safe access to column values within extent rows:
+The `Field` class hierarchy provides type-safe access to column values within logical rows (often extent rows, but also replication log messages, constant values, etc.):
 
 ### Field Types
 
@@ -281,10 +287,10 @@ Schemas are versioned alongside data:
 Tables stored in directories:
 ```
 {table_base}/{db_id}/{table_id}/{snapshot_xid}/
-  ├── data          - Primary table data extents
-  ├── index_{id}    - Secondary index extents
-  ├── look_aside    - Look-aside index for row lookup
-  └── roots         - Index root metadata
+  ├── raw              - Primary table data extents
+  ├── {index_id}.idx   - Secondary index extents (one file per index)
+  ├── look_aside       - Look-aside index for row lookup
+  └── roots            - Index root metadata (system tables only)
 ```
 
 Each file is an append-only sequence of extents written at increasing offsets.
