@@ -4,7 +4,7 @@
     * [[Message Processing]]
     * [[Write Cache]]
     * [[XID Management]]
-    * [[Schema Management]]
+    * [[System Metadata]]
     * [[Syncing Tables]]
     * [[Vacuumer]]
     * [[Recovery]]
