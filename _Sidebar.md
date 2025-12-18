@@ -24,7 +24,7 @@
     * [[System Properties]]
     * [[Admin Http]]
     * [[Storage Layout]]
-    * [[Memory Caches]]
+    * [[Shared Memory Caches]]
     * [[Redis]]
     * [[Common Init]]
     * [[Singleton Services]]
