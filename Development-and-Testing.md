@@ -7,4 +7,5 @@ The pages under development and testing outline:
    * Unit tests using the gTest suite
    * Integration tests running on local container
 * Performance:
-   * Load generator for measuring ingest performance
+   * Using `perf` for sampling and using `pgbench` for workload generation
+   * Load generator utility for measuring ingest performance
