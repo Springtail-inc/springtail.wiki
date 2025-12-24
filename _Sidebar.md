@@ -30,7 +30,7 @@
     * [[Singleton Services]]
     * [[Extension Support]]
     * [[Index Support]]
-      * [[Opclasses]]
+      * [[Operator class support]]
       * [[GIN Index support]]
       * [[GIST Index support]]
   * [[Web UI]]
