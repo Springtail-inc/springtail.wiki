@@ -29,6 +29,7 @@
     * [[Common Init]]
     * [[Singleton Services]]
     * [[Extension Support]]
+      * [[Postgres Stub layer]]
     * [[Index Support]]
       * [[Operator class support]]
       * [[GIN Index support]]
