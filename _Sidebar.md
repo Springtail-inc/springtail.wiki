@@ -30,6 +30,7 @@
     * [[Singleton Services]]
     * [[Extension Support]]
       * [[Postgres Stub layer]]
+      * [[PgExtnRegistry API Reference]]
     * [[Index Support]]
       * [[Operator class support]]
       * [[GIN Index support]]
