@@ -40,6 +40,7 @@
   * [[Quickstart]]
   * [[Redis Configuration]]
   * [[Local Cluster Deployment]]
+  * [[Production Deployment]]
   * [[AWS EC2 Based Deployment]]
     * [[Customer Actions]]
 * [[Development and Testing]]
