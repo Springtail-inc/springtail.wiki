@@ -1,0 +1,1 @@
+Production deployment is managed by the Springtail Coordinator.  Please see the [Coordinator documentation](https://github.com/Springtail-inc/springtail/tree/main/python/coordinator/README.md) for details on how to start Springtail, add and remove replica nodes, and stop Springtail.
